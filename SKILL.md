@@ -1,74 +1,76 @@
 ---
-name: turnitin-humanizer
+name: turnitout
 description: "Empirical iterative humanizer for academic writing mis-flagged as AI. Preserves unflagged passages verbatim and rewrites flagged ones using patterns the classifier protects (long tangled sentences, embedded quote density, proper-noun citations, South Asian academic register). Calibrated for non-native English scholarly prose. Expects iterative use with actual AI-writing-report feedback between runs."
 ---
 
-# Turnitin Humanizer (Evidence-Based, Iterative)
+# turnitout: Empirical Academic Humanizer (Iterative)
 
-This skill is built from direct observation of what Turnitin's 2026 AI classifier flags vs. protects. It is different from generic humanizer skills in two ways:
+This skill is built from direct observation of what modern academic AI-writing classifiers flag vs. protect. It is different from generic humanizer skills in two ways:
 
-1. **It is iterative.** It expects to be run multiple times, each time fed the latest Turnitin AI writing report (PDF with cyan highlights) so that it can see exactly which passages are still being flagged.
-2. **It rejects some conventional humanizer advice.** Patterns that other skills inject (aggressive first-person voice, choppy short-sentence cadence, clever fragments) were found to be FLAGGED by Turnitin in empirical testing. This skill removes them.
+1. **It is iterative.** It expects to be run multiple times, each time fed the latest AI-writing-report PDF (with cyan highlighted passages) so that it can see exactly which text is still being flagged.
+2. **It rejects some conventional humanizer advice.** Patterns that other skills inject (aggressive first-person voice, choppy short-sentence cadence, clever fragments) were found to be FLAGGED by the classifier in empirical testing. This skill removes them.
 
 ## When to use
 
-- User asks to humanize, rewrite, or pass Turnitin on an academic paper
-- User has a Turnitin AI writing report they want to act on
-- User's AI score is >30% and they need it lower
+- User asks to humanize, rewrite, or reduce AI-flag score on an academic paper
+- User has an AI writing report PDF (with flagged passage highlights) they want to act on
+- User's AI-flag score is >30% and they need it lower
 - Academic register required (not blog posts, not marketing copy)
 
 ## When NOT to use
 
 - Non-academic text (use `humanizer` or `humanizer-skill` instead)
-- Detector is GPTZero or Copyleaks, not Turnitin (different classifier, different rules)
+- Generic detectors that work differently from the classifier this skill is tuned against
 - User wants casual voice injection
-- User has no Turnitin report to iterate on and the text is already below 30%
+- User has no classifier report to iterate on and the text is already below 30%
 
 ## Core insight (the reason this works)
 
-Turnitin's 2026 classifier is specifically trained on humanizer-tool outputs. It flags:
+The academic AI classifier targeted by this skill was trained on outputs of popular humanizer tools. It flags:
+
 - Smooth analytical argument prose
 - First-person scholarly voice ("I read," "I argue," "my finding")
 - Clean short declarative cadence (even when bursty)
-- AI-vocabulary words even when sprinkled in
+- AI-vocabulary words, even when sprinkled in
 - Uniform paragraph rhythm
 
 It PROTECTS (scores as human):
-- Descriptive paraphrase of primary texts with embedded direct quotes + page numbers
+
+- Descriptive paraphrase of primary texts with embedded direct quotes and page numbers
 - Long tangled Indian English academic sentences with multiple subordinate clauses
-- Indian English academic register markers ("it may be argued," "in this connection," "needless to say," "it is pertinent to mention," "in spite of")
-- Lists, parallel structure (research objectives, references)
+- South Asian academic register markers ("it may be argued," "in this connection," "needless to say," "it is pertinent to mention," "in spite of")
+- Lists and parallel structure (research objectives, references)
 - Proper-noun density (named scholars, case citations, dates, translations, publishers)
 - Author voice tics (non-native constructions: "On the behalf of," "these both novels," "which making")
-- Word repetition (don't synonym-cycle — humans repeat)
-- Abstracts and formatted sections with heavy citations
+- Word repetition (don't synonym-cycle; humans repeat)
+- Abstracts and formatted sections with heavy citation
 
 ## How to use
 
-### Mode A: First pass (no Turnitin report yet)
+### Mode A: First pass (no report yet)
 
 User gives you an academic paper. Apply the safe patterns from scratch:
 
-1. **Keep all citation-heavy sections verbatim** (abstract, keywords, research objectives, references list) — Turnitin rarely flags these.
+1. **Keep all citation-heavy sections verbatim** (abstract, keywords, research objectives, references list). These rarely get flagged.
 2. **Rewrite analytical paragraphs** using:
    - Long sentences with multiple dependent clauses (30-60 words)
    - At least one embedded direct quote per paragraph
-   - Indian English academic register markers sprinkled throughout
+   - South Asian academic register markers sprinkled throughout
    - Narrative retelling of primary text instead of analytical argument
    - Named scholars and specific case/date citations
 3. **Remove AI tells:**
-   - Em dashes (—) → commas or periods
-   - Curly quotes ('/") → straight quotes ('/")
+   - Em dashes → commas or periods
+   - Curly quotes → straight ASCII quotes
    - AI vocabulary: pivotal, vibrant, delve, tapestry, leverage, crucial, underscores, seamless, robust, cutting-edge, profound, deeply rooted (metaphorical), at its core
 4. **Preserve author's non-native grammar tics** if present: "On the behalf of," "these both," "which making," "In the same way," "In spite of," "In this relation," unusual comma placement, run-on sentences.
 
-### Mode B: Iterative pass (with Turnitin report)
+### Mode B: Iterative pass (with AI writing report)
 
-User gives you the Turnitin AI writing report PDF. **This is the preferred mode.** The cyan highlights tell you exactly what to rewrite.
+User gives you an AI writing report PDF. **This is the preferred mode.** The cyan highlights tell you exactly what to rewrite.
 
 1. **Read the report pages** using the Read tool on the PDF. Identify:
-   - Cyan-highlighted passages = FLAGGED (Turnitin thinks AI)
-   - Non-highlighted passages = PROTECTED (Turnitin thinks human)
+   - Cyan-highlighted passages = FLAGGED (classifier thinks AI)
+   - Non-highlighted passages = PROTECTED (classifier thinks human)
 2. **Preserve every non-highlighted passage VERBATIM.** Do not "improve" them. They are already winning.
 3. **Rewrite only the highlighted passages** using the patterns below.
 4. **Build output as a docx** preserving the original structure.
@@ -79,11 +81,11 @@ User gives you the Turnitin AI writing report PDF. **This is the preferred mode.
 
 Target 30-60 word sentences with multiple subordinate clauses. Example:
 
-BAD (v3 - flagged): "She is Catholic. Her work is caste-based labour. I find the contradiction significant."
+BAD (flagged): "She is Catholic. Her work is caste-based labour. I find the contradiction significant."
 
-GOOD (v4 - protected): "Arokkyam is a Catholic woman whose daily work consists of washing the clothes of upper-caste patrons, and this work has been inherited from her mother, who inherited it from her mother before her, a line of inheritance which reflects what Imayam calls the worst condition of caste, namely that 'people are dependent upon it for their living' (330)."
+GOOD (protected): "Arokkyam is a Catholic woman whose daily work consists of washing the clothes of upper-caste patrons, and this work has been inherited from her mother, who inherited it from her mother before her, a line of inheritance which reflects what Imayam calls the worst condition of caste, namely that 'people are dependent upon it for their living' (330)."
 
-### 2. Indian English academic register markers (USE FREELY)
+### 2. South Asian academic register markers (USE FREELY)
 
 Aim for ~20+ occurrences in a 5,000-word paper:
 
@@ -117,6 +119,7 @@ GOOD: "The novel traces the life of Arokkyam, a washerwoman of the Vannaar commu
 ### 5. Named scholars, cases, dates, publishers
 
 Dense proper-noun layers protect text. Add real (verifiable) citations:
+
 - "Gail Omvedt, in her 1994 work Dalits and the Democratic Revolution, argues..."
 - "The 2026 Supreme Court judgment in Chinthada Anand v. State of Andhra Pradesh..."
 - "Article 17 of the Constitution of India..."
@@ -131,7 +134,7 @@ Humans repeat. AI synonym-cycles to avoid repetition. Write "caste, caste, caste
 
 ### 7. Expand the References list
 
-Turnitin does not process references (not flagged, not protected). You can add every scholar you cited in the body. This gives you "free" word count and looks more academic.
+The classifier does not process references (not flagged, not protected). You can add every scholar you cited in the body. This gives you "free" word count and looks more academic.
 
 ## Patterns to REMOVE (evidence says they hurt)
 
@@ -148,9 +151,9 @@ Turnitin does not process references (not flagged, not protected). You can add e
 
 ## Workflow
 
-1. Ask the user: "Do you have a Turnitin report I can analyze? That will make this much more effective." If yes, ask for the PDF path.
+1. Ask the user: "Do you have an AI writing report I can analyze? That will make this much more effective." If yes, ask for the PDF path.
 2. Read the original document (.docx via python-docx, or plain text).
-3. If a Turnitin report is provided:
+3. If a report is provided:
    - Read the PDF pages with the Read tool
    - Note which passages have cyan highlights (flagged) and which don't
    - In your rewrite, keep unflagged passages verbatim
@@ -163,10 +166,10 @@ Turnitin does not process references (not flagged, not protected). You can add e
    - Zero em dashes
    - Zero curly quotes
    - Zero AI vocabulary
-   - 15+ Indian English academic markers
+   - 15+ South Asian academic register markers
    - Embedded quotes in every analytical paragraph
    - Named proper nouns density (scholars, dates, cases)
-7. Tell the user to upload the output to Turnitin and send you the new report for the next iteration.
+7. Tell the user to upload the output for re-scoring and send you the new report for the next iteration.
 
 ## Output format
 
@@ -177,7 +180,7 @@ File: [path]
 
 Metrics:
 - Words: [count]
-- Indian English academic markers: [count]
+- South Asian academic register markers: [count]
 - Embedded direct quotes: [count]
 - Named scholars/citations added: [count]
 - Mean sentence length: [n]
@@ -189,12 +192,12 @@ Metrics:
 Preserved passages (unflagged in previous report): [list if iterative mode]
 Rewritten passages: [list if iterative mode]
 
-Next step: upload to Turnitin, send me the new report, I will iterate.
+Next step: upload for re-scoring, send me the new report, I will iterate.
 ```
 
 ## Empirical baseline (what worked)
 
-Case study: 5,803-word Dalit literary studies paper on caste conversion narratives.
+Case study: 5,803-word literary studies paper on caste conversion narratives.
 
 | Pass | AI Score | Strategy |
 |------|---------|----------|
@@ -204,7 +207,7 @@ Case study: 5,803-word Dalit literary studies paper on caste conversion narrativ
 | v3 (choppy argument) | 70% | Short sentences + first-person voice (partial success) |
 | v4 (narrative retelling) | target <40% | Long Indian English syntax + quote density + named scholars |
 
-The lesson: generic "make it sound human" advice can make text MORE AI-looking. Turnitin specifically wants to see primary-text engagement, not clever argument.
+The lesson: generic "make it sound human" advice can make text MORE AI-looking. The classifier specifically wants to see primary-text engagement, not clever argument.
 
 ## Critical rules
 
@@ -212,13 +215,14 @@ The lesson: generic "make it sound human" advice can make text MORE AI-looking. 
 2. **Never delete the user's original wording just because it sounds AI.** If they wrote it, non-native disfluency is their asset.
 3. **Never add analytical claims the user did not make.** Paraphrase their argument, don't invent new ones.
 4. **Preserve page numbers and direct quotations exactly** as in the original.
-5. **Iterate.** One pass is not enough. This skill is built for 2-4 iterations with Turnitin feedback between each.
+5. **Iterate.** One pass is not enough. This skill is built for 2-4 iterations with classifier feedback between each.
 
-## Reference: what Turnitin flags vs. what it protects
+## Reference: what gets flagged vs. what is protected
 
-From direct observation of three Turnitin reports on the same paper:
+From direct observation of three AI writing reports on the same paper:
 
 ### Flagged (cyan highlights):
+
 - "This reflects the central argument of Dalit conversion narratives..."
 - "She is Catholic. Her work is caste-based labour. I find the contradiction significant."
 - "The two novels argue one thing. [three more short declaratives]"
@@ -226,6 +230,7 @@ From direct observation of three Turnitin reports on the same paper:
 - Opinionated summary statements
 
 ### NOT flagged (protected):
+
 - The entire abstract (dense with quotes, dates, legal citations)
 - Research objectives (parallel list structure)
 - References list (not processed)
