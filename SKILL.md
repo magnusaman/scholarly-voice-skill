@@ -1,6 +1,6 @@
 ---
 name: turnitin-humanizer
-description: Humanize academic text specifically to beat Turnitin's 2026 AI writing detector. Uses iterative feedback from Turnitin's highlight reports to preserve unflagged passages and rewrite flagged ones with patterns the classifier protects. Based on empirical testing: reduced one paper from 87% → 70% → target sub-40% AI score. NOT generic humanization — specifically tuned to what Turnitin flags vs. accepts.
+description: "Empirical iterative humanizer for academic writing mis-flagged as AI. Preserves unflagged passages verbatim and rewrites flagged ones using patterns the classifier protects (long tangled sentences, embedded quote density, proper-noun citations, South Asian academic register). Calibrated for non-native English scholarly prose. Expects iterative use with actual AI-writing-report feedback between runs."
 ---
 
 # Turnitin Humanizer (Evidence-Based, Iterative)
