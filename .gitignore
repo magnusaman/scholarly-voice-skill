@@ -7,3 +7,5 @@ __pycache__/
 .env.local
 *.log
 node_modules/
+.backup/
+Remove Plag/

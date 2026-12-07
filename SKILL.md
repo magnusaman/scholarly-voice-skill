@@ -1,241 +1,114 @@
 ---
-name: turnitout
-description: "Empirical iterative humanizer for academic writing mis-flagged as AI. Preserves unflagged passages verbatim and rewrites flagged ones using patterns the classifier protects (long tangled sentences, embedded quote density, proper-noun citations, South Asian academic register). Calibrated for non-native English scholarly prose. Expects iterative use with actual AI-writing-report feedback between runs."
+name: scholarly-voice
+description: "Humanizer and editor for academic and professional writing. Finds and removes the patterns that make text read as machine-written (Wikipedia's Signs of AI writing, blader/humanizer, stop-slop, and 2025-26 research on newer models), then rewrites in the author's own voice. Keeps every fact, number, quote and citation. Never invents sources. Use when asked to humanize, de-AI, deslop, or make a draft (.docx, .md, .tex or pasted text) sound like a person wrote it."
 ---
 
-# turnitout: Empirical Academic Humanizer (Iterative)
+# scholarly-voice
 
-This skill is built from direct observation of what modern academic AI-writing classifiers flag vs. protect. It is different from generic humanizer skills in two ways:
+Rewrites a draft so it reads like a careful person wrote it, in that person's voice, without changing what it says.
 
-1. **It is iterative.** It expects to be run multiple times, each time fed the latest AI-writing-report PDF (with cyan highlighted passages) so that it can see exactly which text is still being flagged.
-2. **It rejects some conventional humanizer advice.** Patterns that other skills inject (aggressive first-person voice, choppy short-sentence cadence, clever fragments) were found to be FLAGGED by the classifier in empirical testing. This skill removes them.
+Machine text has a recognisable default: the most probable word, the widest-fitting claim, the tidiest rhythm. Every pattern in this skill is one form of that default. The job is to replace the default with a specific choice, and the most specific choice is usually the plainest one.
 
-## When to use
+## Files
 
-- User asks to humanize, rewrite, or reduce AI-flag score on an academic paper
-- User has an AI writing report PDF (with flagged passage highlights) they want to act on
-- User's AI-flag score is >30% and they need it lower
-- Academic register required (not blog posts, not marketing copy)
+- `references/patterns.md`: the full pattern catalogue, tiered by strength. Read it before the first rewrite in a session.
+- `references/vocabulary.md`: word lists by tier and model era, with plain replacements.
+- `references/voice-calibration.md`: how rewriting by a model shifts measurable style, and how to match an author sample.
+- `references/examples.md`: before and after passages (papers, humanities chapters, emails).
+- `scripts/scan.py`: scans text or .docx for patterns, measures voice metrics, and checks that facts survived a rewrite.
 
-## When NOT to use
+## Non-negotiables
 
-- Non-academic text (use `humanizer` or `humanizer-skill` instead)
-- Generic detectors that work differently from the classifier this skill is tuned against
-- User wants casual voice injection
-- User has no classifier report to iterate on and the text is already below 30%
+1. **Same substance.** Same claims, same order of argument, same sources. Never add a claim. You may cut a claim only if it is a pure repetition.
+2. **Never fabricate.** No invented quotes, page numbers, authors, datasets, results, cases or references. If a claim needs a source the author did not give, insert a visible `[citation needed]`.
+3. **Quotations stay exact**, with their citations. Watched words inside quotations, titles and proper names are left alone.
+4. **Numbers, names, units, equation references, figure and table references survive unchanged.** `scan.py compare` checks this.
+5. **No tricks.** No invisible characters, homoglyphs, deliberate typos, or random synonym swaps. They corrupt the document, they are easy to spot, and they make the writing worse.
+6. **The target is good human prose, not a detector score.** No rewrite can guarantee that a classifier will call the text human. Say so if the user asks. Where a venue or university requires disclosure of AI assistance, the author still has to disclose it.
 
-## Core insight (the reason this works)
+## Modes
 
-The academic AI classifier targeted by this skill was trained on outputs of popular humanizer tools. It flags:
-
-- Smooth analytical argument prose
-- First-person scholarly voice ("I read," "I argue," "my finding")
-- Clean short declarative cadence (even when bursty)
-- AI-vocabulary words, even when sprinkled in
-- Uniform paragraph rhythm
-
-It PROTECTS (scores as human):
-
-- Descriptive paraphrase of primary texts with embedded direct quotes and page numbers
-- Long tangled Indian English academic sentences with multiple subordinate clauses
-- South Asian academic register markers ("it may be argued," "in this connection," "needless to say," "it is pertinent to mention," "in spite of")
-- Lists and parallel structure (research objectives, references)
-- Proper-noun density (named scholars, case citations, dates, translations, publishers)
-- Author voice tics (non-native constructions: "On the behalf of," "these both novels," "which making")
-- Word repetition (don't synonym-cycle; humans repeat)
-- Abstracts and formatted sections with heavy citation
-
-## How to use
-
-### Mode A: First pass (no report yet)
-
-User gives you an academic paper. Apply the safe patterns from scratch:
-
-1. **Keep all citation-heavy sections verbatim** (abstract, keywords, research objectives, references list). These rarely get flagged.
-2. **Rewrite analytical paragraphs** using:
-   - Long sentences with multiple dependent clauses (30-60 words)
-   - At least one embedded direct quote per paragraph
-   - South Asian academic register markers sprinkled throughout
-   - Narrative retelling of primary text instead of analytical argument
-   - Named scholars and specific case/date citations
-3. **Remove AI tells:**
-   - Em dashes → commas or periods
-   - Curly quotes → straight ASCII quotes
-   - AI vocabulary: pivotal, vibrant, delve, tapestry, leverage, crucial, underscores, seamless, robust, cutting-edge, profound, deeply rooted (metaphorical), at its core
-4. **Preserve author's non-native grammar tics** if present: "On the behalf of," "these both," "which making," "In the same way," "In spite of," "In this relation," unusual comma placement, run-on sentences.
-
-### Mode B: Iterative pass (with AI writing report)
-
-User gives you an AI writing report PDF. **This is the preferred mode.** The cyan highlights tell you exactly what to rewrite.
-
-1. **Read the report pages** using the Read tool on the PDF. Identify:
-   - Cyan-highlighted passages = FLAGGED (classifier thinks AI)
-   - Non-highlighted passages = PROTECTED (classifier thinks human)
-2. **Preserve every non-highlighted passage VERBATIM.** Do not "improve" them. They are already winning.
-3. **Rewrite only the highlighted passages** using the patterns below.
-4. **Build output as a docx** preserving the original structure.
-
-## The rewrite patterns (what to use in flagged passages)
-
-### 1. Long Indian English academic sentences
-
-Target 30-60 word sentences with multiple subordinate clauses. Example:
-
-BAD (flagged): "She is Catholic. Her work is caste-based labour. I find the contradiction significant."
-
-GOOD (protected): "Arokkyam is a Catholic woman whose daily work consists of washing the clothes of upper-caste patrons, and this work has been inherited from her mother, who inherited it from her mother before her, a line of inheritance which reflects what Imayam calls the worst condition of caste, namely that 'people are dependent upon it for their living' (330)."
-
-### 2. South Asian academic register markers (USE FREELY)
-
-Aim for ~20+ occurrences in a 5,000-word paper:
-
-- "it may be argued that..."
-- "in this connection..."
-- "it is pertinent to mention that..."
-- "needless to say..."
-- "in spite of this..."
-- "in the same way..."
-- "it should be noted that..."
-- "in this relation..."
-- "it may be noted here that..."
-- "as is often the case..."
-- "it is in this context that..."
-- "on the basis of..."
-- "by virtue of..."
-- "for the purposes of the present discussion..."
-
-### 3. Embedded quotation density
-
-Every analytical paragraph must have at least one direct quote with a page number. Two is better. Use single quotes (not curly).
-
-Pattern: `...as is evident in the narrator's observation that '[exact quote from text]' (page), a line which [brief gloss]...`
-
-### 4. Narrative retelling (not argument)
-
-BAD: "The novel challenges dominant narratives about progress."
-
-GOOD: "The novel traces the life of Arokkyam, a washerwoman of the Vannaar community, whose daily work of washing clothes for her upper-caste patrons has been inherited across three generations, and whose Catholic identity, acquired at some point before the narrative begins, has not altered this pattern of inherited caste-labour in any visible respect."
-
-### 5. Named scholars, cases, dates, publishers
-
-Dense proper-noun layers protect text. Add real (verifiable) citations:
-
-- "Gail Omvedt, in her 1994 work Dalits and the Democratic Revolution, argues..."
-- "The 2026 Supreme Court judgment in Chinthada Anand v. State of Andhra Pradesh..."
-- "Article 17 of the Constitution of India..."
-- "published in Telugu as Antarani Vasantam in 2000..."
-- "translated by Alladi Uma and M. Sridhar, Orient BlackSwan, 2010..."
-
-DO NOT fabricate citations. Only add citations you can verify or ones the user has provided.
-
-### 6. Word repetition over synonym variation
-
-Humans repeat. AI synonym-cycles to avoid repetition. Write "caste, caste, caste" across a paragraph rather than "caste... the hierarchy... the system... the structure."
-
-### 7. Expand the References list
-
-The classifier does not process references (not flagged, not protected). You can add every scholar you cited in the body. This gives you "free" word count and looks more academic.
-
-## Patterns to REMOVE (evidence says they hurt)
-
-### Do NOT use these (tested and flagged):
-
-1. **First-person scholarly voice** — "I read," "I argue," "my finding is," "in my view," "I take this as"
-2. **Short declarative argument cadence** — even when bursty, clusters of 5-8 word argumentative sentences get flagged
-3. **Sentence fragments as argument** — "Not escape. Not accommodation. Struggle." reads AI-generated
-4. **Rhetorical questions as section transitions** — "So what converted?" "Why? Caste."
-5. **AI vocabulary (the usual suspects)** — pivotal, vibrant, delve, tapestry, leverage (verb), crucial, underscores, seamless, robust, cutting-edge, profound, groundbreaking, enduring, fostering, showcasing
-6. **Em dashes** — always flag. Replace with commas, periods, or colons.
-7. **Curly quotes** — use straight quotes.
-8. **Smooth analytical conclusions** — "Thus, we can conclude...", "This reflects...", "This suggests..."
+- **Rewrite** (default): scan, rewrite, self-audit, final text.
+- **Detect**: list the tells grouped by tier, with a line on why each one reads as machine-written. No rewrite.
+- **File**: edit a .docx, .md or .tex in place of a copy. Prose only. Code, math, commands, paths, YAML, citation keys and link targets stay untouched.
+- **Light**: the author wrote the draft and only wants the obvious tells removed. Change as little as possible. This is the mode to prefer when the author's own text is the input: editing a human draft lightly keeps it close to the author's style, while heavy rewriting moves it towards the model's.
 
 ## Workflow
 
-1. Ask the user: "Do you have an AI writing report I can analyze? That will make this much more effective." If yes, ask for the PDF path.
-2. Read the original document (.docx via python-docx, or plain text).
-3. If a report is provided:
-   - Read the PDF pages with the Read tool
-   - Note which passages have cyan highlights (flagged) and which don't
-   - In your rewrite, keep unflagged passages verbatim
-   - Rewrite only flagged passages
-4. If no report:
-   - Apply all the safe patterns to the whole document
-   - Be especially aggressive on analytical paragraphs with no quotes
-5. Build output as a .docx (use python-docx) saved alongside the original with suffix "- Humanized" or "- Humanized v2" etc.
-6. Run a final audit:
-   - Zero em dashes
-   - Zero curly quotes
-   - Zero AI vocabulary
-   - 15+ South Asian academic register markers
-   - Embedded quotes in every analytical paragraph
-   - Named proper nouns density (scholars, dates, cases)
-7. Tell the user to upload the output for re-scoring and send you the new report for the next iteration.
+### 1. Get the voice
 
-## Output format
+Ask once for a writing sample if none is given: 300+ words the author wrote themselves, ideally before 2023 or without AI help (a thesis chapter, an old report, emails). Then:
 
-After building the .docx, report to the user:
+```
+python scripts/scan.py profile sample.docx
+```
+
+This gives the author's baseline: sentence length and its spread, dashes and commas per 100 words, contractions, first-person rate, function-word share, lexical diversity. The rewrite should land near these numbers, not near "polished". If no sample comes, use the defaults for the register in `voice-calibration.md`.
+
+### 2. Scan
+
+```
+python scripts/scan.py scan draft.docx
+```
+
+Read the report, then read the whole text once yourself. The script catches words and surface forms. You catch the shape: paragraphs that all end on a verdict, a three-part list in every paragraph, a contrast that sets up a straw man, an abstract that inflates and then deflates.
+
+### 3. Rewrite
+
+Work paragraph by paragraph. Rewrite the whole paragraph rather than patching phrases. Patching leaves the skeleton, and the skeleton is the strongest tell.
+
+- Say the point first, plainly. Drop the run-up and the closer.
+- Replace each abstract claim with the concrete fact behind it, or cut it. "This highlights the importance of data quality" becomes the actual finding about data quality.
+- Keep causal reasoning explicit: "because", "so", "which meant". Models compress causes into abstractions ("reflects broader dynamics").
+- Use the plain verb: is, has, shows, uses. Not serves as, boasts, showcases, leverages.
+- Repeat the key term. Do not cycle synonyms.
+- Let rhythm follow the content. Some long sentences, some short, no pattern.
+- Use common words. Machine text has higher lexical diversity than human text, so plainer and more repetitive vocabulary is closer to a person.
+- Keep the author's quirks: their first person, their contractions or lack of them, their regional spelling, their habitual connectors. Indian English constructions that are correct in Indian English stay.
+- Methods sections may stay passive. Statistical "significant" and technical "robust" stay.
+
+### 4. Check facts
+
+```
+python scripts/scan.py compare draft.docx draft-edited.docx
+```
+
+Every number, citation marker, quote and capitalised name in the input must appear in the output. Fix anything reported missing before going on.
+
+### 5. Self-audit
+
+Ask: "What in this still makes it obviously machine-written?" Answer in a few bullets, then fix those. Re-scan. The tells that survive rewrites most often are: not-X-but-Y contrasts, punchy one-line closers, triads, dashes, bold labels, and "-ing" tails.
+
+Stop when the scan shows no Tier 0 or Tier 1 hits, Tier 2 hits are isolated rather than clustered, and the voice metrics sit within the author's range. Do not keep polishing past that. Over-polished text is itself a tell.
+
+## When not to act
+
+- Text written before 30 November 2022 is not AI-written.
+- A single weak tell is not evidence. Act on clusters.
+- Informal writing with a real voice, mixed feelings, odd specifics and asides is usually human already.
+- Greetings and sign-offs in letters and emails are normal.
+- Perfect grammar, formal register and words like "Additionally" alone are not signs.
+
+## .docx handling
+
+1. Read with python-docx. List headings, body paragraphs, tables and the reference list.
+2. Leave untouched: title page, table of contents, heading text and numbering, captions, equations, block quotations, tables, references.
+3. Edit body paragraphs one by one, keeping paragraph count and styles. Put the new text in the first run and clear the rest; for paragraphs with mixed formatting (italic titles, superscript citations), keep those runs and edit the plain runs around them.
+4. Save beside the original with the suffix " - Edited". Never overwrite the original.
+
+## Report
 
 ```
 File: [path]
-
-Metrics:
-- Words: [count]
-- South Asian academic register markers: [count]
-- Embedded direct quotes: [count]
-- Named scholars/citations added: [count]
-- Mean sentence length: [n]
-- Sentence length stdev: [n]
-- Longest sentence: [n words]
-- Shortest sentence: [n words]
-- AI tells detected: [should be 0]
-
-Preserved passages (unflagged in previous report): [list if iterative mode]
-Rewritten passages: [list if iterative mode]
-
-Next step: upload for re-scoring, send me the new report, I will iterate.
+Mode: [rewrite / detect / file / light]
+Words before/after: [n]/[n]
+Tells before/after: T0 [n]/[n]  T1 [n]/[n]  T2 [n]/[n]  T3 [n]/[n]
+Voice vs sample: [metrics outside range, or "within range"]
+Left untouched: [sections]
+Flags for author: [citation needed / verify claim / source-close passage]
+Integrity: numbers, citations, quotes and names unchanged [or the list of differences]
 ```
 
-## Empirical baseline (what worked)
+## Sources
 
-Case study: 5,803-word literary studies paper on caste conversion narratives.
-
-| Pass | AI Score | Strategy |
-|------|---------|----------|
-| Original | 87% | User submission |
-| v1 (over-polished) | 96% | Generic humanizer skills (blader + Aboudjem) — MADE IT WORSE |
-| v2 (preserve voice) | 84% | Kept author's non-native grammar, light edits |
-| v3 (choppy argument) | 70% | Short sentences + first-person voice (partial success) |
-| v4 (narrative retelling) | target <40% | Long Indian English syntax + quote density + named scholars |
-
-The lesson: generic "make it sound human" advice can make text MORE AI-looking. The classifier specifically wants to see primary-text engagement, not clever argument.
-
-## Critical rules
-
-1. **Never fabricate citations, page numbers, or quotes.** Only use real ones from the user's source or ones they can verify.
-2. **Never delete the user's original wording just because it sounds AI.** If they wrote it, non-native disfluency is their asset.
-3. **Never add analytical claims the user did not make.** Paraphrase their argument, don't invent new ones.
-4. **Preserve page numbers and direct quotations exactly** as in the original.
-5. **Iterate.** One pass is not enough. This skill is built for 2-4 iterations with classifier feedback between each.
-
-## Reference: what gets flagged vs. what is protected
-
-From direct observation of three AI writing reports on the same paper:
-
-### Flagged (cyan highlights):
-
-- "This reflects the central argument of Dalit conversion narratives..."
-- "She is Catholic. Her work is caste-based labour. I find the contradiction significant."
-- "The two novels argue one thing. [three more short declaratives]"
-- Smooth paragraph transitions
-- Opinionated summary statements
-
-### NOT flagged (protected):
-
-- The entire abstract (dense with quotes, dates, legal citations)
-- Research objectives (parallel list structure)
-- References list (not processed)
-- "In the same way Untouchable Spring, translated by Alladi Uma and M. Sridhar and published by Orient BlackSwan in the year 2010, presents this discussion by tracing the historical and generational experiences of Dalit communities, presenting caste not only as a social reality but also as an ideological system..." (long Indian English with translation credits)
-- "Rao writes early on: 'To think of Yennela Dinni was to remember the flute songs that are born between the lips of the untouchable... sang songs, danced' (Rao 5)."
-- "Ruth narrates. She remembers. Through her, the novel recovers a village: Yennela Dinni, in Andhra Pradesh." (short but purely descriptive)
-
-The pattern: engagement with the primary text, in the author's natural register, survives. Argumentative prose between citations does not.
+Built on Wikipedia's "Signs of AI writing" (WikiProject AI Cleanup, CC BY-SA), blader/humanizer (MIT), hardikpandya/stop-slop (MIT), and the research listed in `references/voice-calibration.md`. Pattern descriptions here are rewritten, not copied.
